@@ -2,8 +2,12 @@
 const Database = require('better-sqlite3');
 const path = require('path');
 
-// Bikin/buka file database di folder backend
-const db = new Database(path.join(__dirname, 'nexora.db'));
+// Ngecek apakah ada environment variable DB_PATH (buat Railway)
+// Kalau nggak ada, pakai folder lokal (buat di laptop)
+const dbPath = process.env.DB_PATH || path.join(__dirname, 'nexora.db');
+
+// Bikin/buka file database
+const db = new Database(dbPath);
 
 // Bikin tabel kalau belum ada
 db.exec(`
