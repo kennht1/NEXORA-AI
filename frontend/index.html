@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="id" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Asisten AI</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">Asisten</div>
+      <div class="topbar-actions">
+        <button type="button" class="btn-ghost" id="newChatBtn">Sesi Baru</button>
+        <button type="button" class="btn-ghost" id="themeToggleBtn">Mode Gelap</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="scroll-area" id="scrollArea">
+    <div class="container">
+      <section class="empty-state" id="emptyState">
+        <h1 class="empty-title">Mulai percakapan baru</h1>
+        <p class="empty-subtitle">Ajukan pertanyaan atau pilih salah satu contoh di bawah ini.</p>
+        <div class="prompt-list">
+          <button
+            type="button"
+            class="prompt-btn"
+            data-prompt="Buatkan fungsi debounce sederhana dalam TypeScript beserta contoh penggunaannya."
+          >
+            <span>Buatkan fungsi debounce sederhana dalam TypeScript beserta contoh penggunaannya.</span>
+            <span class="prompt-arrow">→</span>
+          </button>
+          <button
+            type="button"
+            class="prompt-btn"
+            data-prompt="Jelaskan perbedaan REST API dan Server-Sent Events (SSE) untuk aplikasi chatbot."
+          >
+            <span>Jelaskan perbedaan REST API dan Server-Sent Events (SSE) untuk aplikasi chatbot.</span>
+            <span class="prompt-arrow">→</span>
+          </button>
+          <button
+            type="button"
+            class="prompt-btn"
+            data-prompt="Berikan 3 prinsip desain antarmuka utilitarian agar mudah dibaca."
+          >
+            <span>Berikan 3 prinsip desain antarmuka utilitarian agar mudah dibaca.</span>
+            <span class="prompt-arrow">→</span>
+          </button>
+        </div>
+      </section>
+
+      <section class="thread" id="thread" hidden></section>
+    </div>
+  </main>
+
+  <footer class="composer-region">
+    <div class="composer-inner">
+      <div class="composer-box">
+        <textarea
+          id="promptInput"
+          class="composer-input"
+          rows="1"
+          placeholder="Tulis pesan..."
+          aria-label="Tulis pesan"
+        ></textarea>
+        <button type="button" id="sendBtn" class="send-btn" disabled>Kirim</button>
+      </div>
+      <div class="composer-hint">
+        <span>Enter untuk kirim · Shift + Enter untuk baris baru</span>
+        <span id="statusText">Siap</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="script.js" defer></script>
+</body>
+</html>

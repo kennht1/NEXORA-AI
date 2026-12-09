@@ -1,0 +1,12 @@
+# Jangan upload folder library yang berat
+node_modules/
+
+# Jangan upload file rahasia (.env)
+.env
+
+# Jangan upload database lokal (biar nggak bentrok)
+backend/nexora.db
+
+# File sampah OS
+.DS_Store
+Thumbs.db
