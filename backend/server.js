@@ -6,10 +6,9 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 require('dotenv').config();
 
-// Import Modul
 const { notify } = require('./telegramNotifier.js');
 const { startBot } = require('./telegramBot.js');
-const db = require('./database.js'); // <--- IMPORT DATABASE
+const db = require('./database.js');
 
 const app = express();
 const PORT = process.env.PORT || 5000;
@@ -21,17 +20,14 @@ app.use(helmet({ contentSecurityPolicy: false }));
 
 const apiLimiter = rateLimit({
     windowMs: 60 * 1000,
-    max: 20,
+    max: 30, // Dinaikin dikit biar nggak cepet kena limit pas load history
     standardHeaders: true,
     legacyHeaders: false,
-    message: { error: 'Terlalu banyak request ke API. Silakan tunggu 1 menit.' }
+    message: { error: 'Terlalu banyak request ke API.' }
 });
 
-// ================================
-// SECURITY & MEMORY CLEANUP
-// ================================
 const visitorCooldown = new Map(), apiRequestTimes = new Map(), trafficAlertCooldown = new Map();
-const VISITOR_COOLDOWN = 10 * 60 * 1000, REQUEST_WINDOW = 60 * 1000, REQUEST_THRESHOLD = 15, ALERT_COOLDOWN = 60 * 1000;
+const VISITOR_COOLDOWN = 10 * 60 * 1000, REQUEST_WINDOW = 60 * 1000, REQUEST_THRESHOLD = 25, ALERT_COOLDOWN = 60 * 1000;
 const VISITOR_TTL = 60 * 60 * 1000, ALERT_TTL = 60 * 60 * 1000;
 
 setInterval(() => {
@@ -65,19 +61,19 @@ app.use((req, res, next) => {
     next();
 });
 
-// ================================
-// ROUTES
-// ================================
 app.use(express.static(path.join(__dirname, '../frontend')));
 app.get('/', (req, res) => res.sendFile(path.join(__dirname, '../frontend/index.html')));
-
 app.use('/api/', apiLimiter);
 
-// API HISTORY & SAVE
+// ==== ENDPOINT DATABASE ====
 app.post('/api/chat/history', (req, res) => {
     const { sessionId } = req.body;
     if (!sessionId) return res.json({ history: [] });
     try { res.json({ history: db.getHistory(sessionId) }); } catch (e) { res.status(500).json({ error: e.message }); }
+});
+
+app.post('/api/chat/sessions', (req, res) => {
+    try { res.json({ sessions: db.getSessions() }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
 app.post('/api/chat/save', (req, res) => {
@@ -92,14 +88,13 @@ app.post('/api/chat/clear', (req, res) => {
     try { db.clearHistory(sessionId); res.json({ success: true }); } catch (e) { res.status(500).json({ error: e.message }); }
 });
 
-// API CHAT STREAMING
+// ==== ENDPOINT CHAT ====
 app.post('/api/chat', async (req, res) => {
     const messages = req.body.messages;
     const sessionId = req.body.sessionId;
 
     if (!Array.isArray(messages) || messages.length === 0) return res.status(400).json({ error: 'Format pesan salah.' });
 
-    // Simpen pesan user ke DB
     if (sessionId) {
         const lastUserMsg = messages.filter(m => m.role === 'user').pop();
         if (lastUserMsg) db.saveMessage(sessionId, 'user', lastUserMsg.content);
@@ -117,7 +112,6 @@ app.post('/api/chat', async (req, res) => {
         res.setHeader('Connection', 'keep-alive');
         response.data.pipe(res);
         req.on('close', () => response.data.destroy());
-
     } catch (error) {
         console.error('=== ERROR OPENROUTER ===', error.message);
         notify({ level: 'CRITICAL', service: 'AI Chat', message: '❌ OpenRouter Error', key: 'openrouter:error', meta: { error: error.message } }).catch(() => {});
@@ -125,28 +119,19 @@ app.post('/api/chat', async (req, res) => {
     }
 });
 
-app.get('/api/status', (req, res) => {
-    res.json({ name: 'NEXORA', status: 'ONLINE', database: 'SQLITE', telegram: 'ENABLED', timestamp: new Date().toISOString() });
-});
+app.get('/api/status', (req, res) => { res.json({ status: 'ONLINE', db: 'SQLITE' }); });
 
 app.use((err, req, res, next) => {
     console.error('Unhandled Error:', err.stack);
-    notify({ level: 'CRITICAL', service: 'NEXORA Server', message: `💥 Unhandled Error: ${err.message}`, key: `express:err:${req.path}`, meta: { path: req.path } }).catch(() => {});
+    notify({ level: 'CRITICAL', service: 'NEXORA Server', message: `💥 Error: ${err.message}`, key: `express:err:${req.path}`, meta: { path: req.path } }).catch(() => {});
     res.status(500).json({ error: 'Internal Server Error' });
 });
 
-// ================================
-// START SERVER
-// ================================
 const requiredEnvs = ['OPENROUTER_API_KEY', 'TELEGRAM_BOT_TOKEN', 'TELEGRAM_CHAT_ID'];
 const missingEnvs = requiredEnvs.filter(env => !process.env[env]);
-
-if (missingEnvs.length > 0) {
-    console.error('\n❌ [FATAL ERROR] Env belum diset:', missingEnvs.join(', '), '\n');
-    process.exit(1);
-}
+if (missingEnvs.length > 0) { console.error('\n❌ [FATAL] Env belum diset:', missingEnvs.join(', '), '\n'); process.exit(1); }
 
 app.listen(PORT, '0.0.0.0', () => {
-    console.log(`\n================================\n       NEXORA AI ASSISTANT\n================================\nSERVER  : http://localhost:${PORT}\nDATABASE: SQLITE (nexora.db)\n================================\n`);
+    console.log(`\n=== NEXORA AI ONLINE (Port: ${PORT}) ===\n`);
     startBot();
 });
