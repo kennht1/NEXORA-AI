@@ -1,0 +1,11 @@
+# Kasih tau Railway kalau ini project Node.js, dan butuh Python/C++ buat compile better-sqlite3
+[phases.setup]
+nixPkgs = ["nodejs_20", "python3", "gcc", "gnumake"]
+
+# Masuk ke folder backend buat install library
+[phases.install]
+cmds = ["cd backend && npm install"]
+
+# Jalanin server dari folder utama (biar bisa akses folder frontend)
+[start]
+cmd = "node backend/server.js"
